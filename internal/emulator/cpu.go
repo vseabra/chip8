@@ -7,14 +7,15 @@ import (
 type opcode uint16
 
 type CPU struct {
-	memory     [4096]byte
-	Display    [64][32]bool
-	pc         int
-	i          uint16
-	stack      []uint16
-	delayTimer byte
-	soundTimer byte
-	vRegisters [16]byte
+	memory      [4096]byte
+	Display     [64][32]bool
+	pc          int
+	i           uint16
+	stack       []uint16
+	delayTimer  byte
+	soundTimer  byte
+	vRegisters  [16]byte
+	keypad      [16]bool
 	copyOnShift bool
 }
 
@@ -76,6 +77,10 @@ func (c *CPU) Step() error {
 	ins.do(c)
 
 	return nil
+}
+
+func (c *CPU) PollInput(state [16]bool) {
+	c.keypad = state
 }
 
 func (c *CPU) fetch() (opcode, error) {

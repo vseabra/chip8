@@ -1,7 +1,7 @@
 package emulator
 
 import (
-	// "fmt"
+	"fmt"
 	"math/rand/v2"
 )
 
@@ -55,8 +55,7 @@ func (in instruction) do(c *CPU) {
 
 	imp, check := implementations[in.op]
 	if !check {
-		return
-		// panic(fmt.Errorf("invalid (or unimplemented) opcode %04x", in.op))
+		panic(fmt.Errorf("invalid (or unimplemented) opcode %04x", in.op))
 	}
 
 	imp(c, in)
@@ -231,5 +230,70 @@ var implementations = map[opcode]func(c *CPU, in instruction){
 	rnd: func(c *CPU, in instruction) {
 		randomByte := byte(rand.IntN(256))
 		c.vRegisters[in.x] = randomByte & in.nn
+	},
+	skp: func(c *CPU, in instruction) {
+		keyIndex := c.vRegisters[in.x]
+		keyPressed := c.keypad[keyIndex]
+		if keyPressed {
+			c.pc += 2
+		}
+	},
+	sknp: func(c *CPU, in instruction) {
+		keyIndex := c.vRegisters[in.x]
+		keyPressed := c.keypad[keyIndex]
+		if !keyPressed {
+			c.pc += 2
+		}
+	},
+	ldvxdt: func(c *CPU, in instruction) {
+		c.vRegisters[in.x] = c.delayTimer
+	},
+	lddtvx: func(c *CPU, in instruction) {
+		c.delayTimer = c.vRegisters[in.x]
+	},
+	ldstvx: func(c *CPU, in instruction) {
+		c.soundTimer = c.vRegisters[in.x]
+	},
+	addivx: func(c *CPU, in instruction) {
+		c.i += uint16(c.vRegisters[in.x])
+
+		// set vf on overflow
+		if c.i < uint16(c.vRegisters[in.x]) {
+			c.vRegisters[0xF] = 1
+		}
+	},
+	ldvxk: func(c *CPU, in instruction) {
+		for key, pressed := range c.keypad {
+			if pressed {
+				c.vRegisters[in.x] = byte(key)
+				return
+			}
+		}
+		c.pc -= 2
+	},
+	ldfvx: func(c *CPU, in instruction) {
+		c.i = 0x50 + uint16(c.vRegisters[in.x])*5
+	},
+	ldbvx: func(c *CPU, in instruction) {
+		vx := c.vRegisters[in.x]
+
+		c.memory[c.i] = vx / 100
+		c.memory[c.i+1] = (vx / 10) % 10
+		c.memory[c.i+2] = vx % 10
+
+	},
+	ldivx: func(c *CPU, in instruction) {
+		// range from v0 to vx (inclusive)
+		for index := range in.x + 1 {
+			register := c.vRegisters[index]
+			c.memory[c.i+uint16(index)] = register
+		}
+	},
+	ldvxi: func(c *CPU, in instruction) {
+		// range from v0 to vx (inclusive)
+		for index := range in.x + 1 {
+			value := c.memory[c.i+uint16(index)]
+			c.vRegisters[index] = value
+		}
 	},
 }
