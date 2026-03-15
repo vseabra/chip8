@@ -103,7 +103,7 @@ func main() {
 			var frame = emu.Display
 			window.Framebuffer.Store(&frame)
 			window.Refresh()
-			window.PollInput()
+			emu.PollInput(window.ProduceInput())
 
 			if err != nil {
 				panic(err)

@@ -66,14 +66,19 @@ func (c *CPU) Step() error {
 		return fmt.Errorf("fetch error at pc: %d : %w", c.pc, err)
 	}
 
-	c.pc += 2
-
 	ins, err := c.decode(opcode)
 	if err != nil {
 		c.PrintState()
 		return fmt.Errorf("decode error at pc: %d : %w", c.pc, err)
 	}
 
+	c.pc += 2
+	if c.delayTimer > 0 {
+		c.delayTimer -= 1
+	}
+	if c.soundTimer > 0 {
+		c.soundTimer -= 1
+	}
 	ins.do(c)
 
 	return nil

@@ -31,7 +31,7 @@ func drawFrame() image.Image {
 	return rgba
 }
 
-func PollInput() [16]bool {
+func ProduceInput() [16]bool {
 	keypad := [16]bool{}
 
 	keypad[0x0] = giu.IsKeyPressed(giu.Key1)
